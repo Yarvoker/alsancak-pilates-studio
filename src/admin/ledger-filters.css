@@ -74,6 +74,111 @@
   background: rgba(232, 185, 35, 0.08);
 }
 
+.row-phone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+}
+
+.row-phone input {
+  width: 11.5rem;
+  max-width: 100%;
+  min-height: 36px;
+  margin-top: 0;
+  padding: 8px 10px;
+}
+
+.row-phone button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(244, 239, 231, 0.18);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cream);
+  font-size: 0.75rem;
+}
+
+.row-phone button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.today-board {
+  margin-top: 8px;
+}
+
+.today-class {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(244, 239, 231, 0.14);
+  border-radius: 16px;
+}
+
+.today-class h3 {
+  margin: 0;
+  color: var(--cream);
+  font-size: 1.05rem;
+}
+
+.today-class ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid rgba(244, 239, 231, 0.08);
+}
+
+.today-person > span:first-child {
+  min-width: 8rem;
+}
+
+.admin-block.is-link-focus {
+  scroll-margin-top: 72px;
+  outline: 1px solid rgba(232, 185, 35, 0.55);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+
+.is-link-row td {
+  background: rgba(232, 185, 35, 0.08);
+}
+
+.link-pending {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 800px) {
+  .row-phone {
+    width: 100%;
+  }
+
+  .row-phone input {
+    flex: 1 1 8rem;
+    width: auto;
+  }
+
+  .row-phone button,
+  .today-person .attendance-actions button {
+    min-height: 44px;
+  }
+
+  .today-person .attendance-actions {
+    width: 100%;
+  }
+}
+
 @media (min-width: 801px) {
   .link-match {
     grid-template-columns: 1fr 1fr;

@@ -24,7 +24,8 @@ import {
   fetchCashReceipts,
   addExistingClient,
 } from './adminApi.js'
-import { addIsoDays, formatStudioDate, todayIso } from '../booking/slotRules.js'
+import { addIsoDays, formatStudioDate, istanbulDateTime, todayIso } from '../booking/slotRules.js'
+import { normalizePhone } from '../booking/phone.js'
 import PerformancePool from './PerformancePool.jsx'
 import TeachersPanel from './TeachersPanel.jsx'
 import ShiftsPanel from './ShiftsPanel.jsx'
@@ -163,6 +164,153 @@ function paymentVisible(client) {
   return Boolean(client.has_cash || client.has_site_card || client.has_external_card)
 }
 
+function clientHasLogin(client) {
+  if (typeof client?.has_login === 'boolean') return client.has_login
+  return Boolean(client?.sign_in_method)
+}
+
+function phoneSaveError(raw, memberId, clients) {
+  const trimmed = String(raw ?? '').trim()
+  if (!trimmed) return ''
+  const normalized = normalizePhone(trimmed)
+  if (!normalized) return 'Telefon numarası geçersiz'
+  const taken = clients.some((other) => {
+    if (other.id === memberId || !other.phone) return false
+    return normalizePhone(other.phone) === normalized
+  })
+  return taken ? 'Bu telefonla kayıtlı üyelik var' : ''
+}
+
+function sameStoredPhone(raw, current) {
+  const next = String(raw ?? '').trim()
+  const prev = String(current ?? '').trim()
+  if (next === prev) return true
+  const normalized = normalizePhone(next)
+  return Boolean(normalized) && normalized === normalizePhone(prev)
+}
+
+const SESSION_LABEL = {
+  private: 'Özel',
+  group: 'Grup',
+}
+
+const ATTENDANCE_RANK = {
+  attended: 0,
+  booked: 1,
+  no_show: 2,
+  late_cancelled: 3,
+  cancelled: 4,
+}
+
+function todayClassGroups(lessons) {
+  const today = todayIso()
+  const rows = (lessons || [])
+    .filter((lesson) => lesson?.starts_at && istanbulDateTime(lesson.starts_at).date === today)
+    .sort((left, right) => String(left.starts_at).localeCompare(String(right.starts_at)))
+  const groups = []
+  const index = new Map()
+  for (const lesson of rows) {
+    const key = `${lesson.starts_at}|${lesson.session_type || ''}|${lesson.teacher_id || ''}`
+    let group = index.get(key)
+    if (!group) {
+      group = {
+        key,
+        starts_at: lesson.starts_at,
+        session_type: lesson.session_type,
+        teacher_name: lesson.teacher_name,
+        people: [],
+      }
+      index.set(key, group)
+      groups.push(group)
+    }
+    group.people.push(lesson)
+  }
+  for (const group of groups) {
+    group.people.sort((left, right) => (
+      (ATTENDANCE_RANK[left.status] ?? 9) - (ATTENDANCE_RANK[right.status] ?? 9)
+      || String(left.full_name || '').localeCompare(String(right.full_name || ''), 'tr')
+    ))
+  }
+  return groups
+}
+
+function TodayClasses({ lessons, busy, onAttendance }) {
+  const groups = todayClassGroups(lessons)
+  const people = groups.reduce((sum, group) => sum + group.people.length, 0)
+  const arrived = groups.reduce(
+    (sum, group) => sum + group.people.filter((lesson) => lesson.status === 'attended').length,
+    0,
+  )
+  return (
+    <section className="admin-block today-board" aria-labelledby="today-classes-title">
+      <h2 id="today-classes-title">Bugünün dersleri</h2>
+      <p className="sheet-copy">
+        {formatStudioDate(todayIso())}
+        {people === 0 ? ' · bugün için ders kaydı yok.' : ` · ${people} kayıt, ${arrived} geldi.`}
+      </p>
+      {groups.map((group) => (
+        <article className="today-class" key={group.key}>
+          <h3>
+            {istanbulDateTime(group.starts_at).time}
+            {' · '}
+            {SESSION_LABEL[group.session_type] || 'Ders'}
+            {' · '}
+            {group.teacher_name || '—'}
+          </h3>
+          <ul>
+            {group.people.map((lesson) => (
+              <li className="today-person" key={lesson.id}>
+                <span>
+                  {lesson.full_name || '—'}
+                  <small className="admin-sub">{lesson.phone || '—'}</small>
+                </span>
+                <span className={`attendance attendance-${lesson.status}`}>{lesson.attendance}</span>
+                {(lesson.can_attend || lesson.can_no_show || lesson.can_cancel) && (
+                  <div className="attendance-actions">
+                    {lesson.can_attend && (
+                      <button type="button" onClick={() => onAttendance(lesson, 'attended')} disabled={busy}>Geldi</button>
+                    )}
+                    {lesson.can_no_show && (
+                      <button type="button" className="danger" onClick={() => onAttendance(lesson, 'no_show')} disabled={busy}>Gelmedi</button>
+                    )}
+                    {lesson.can_cancel && (
+                      <button type="button" onClick={() => onAttendance(lesson, 'cancelled')} disabled={busy}>İptal</button>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))}
+    </section>
+  )
+}
+
+function ClientPhoneField({ client, busy, onSave }) {
+  const [value, setValue] = useState(client.phone || '')
+  const dirty = !sameStoredPhone(value, client.phone)
+  return (
+    <form
+      className="row-phone"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSave(client, value)
+      }}
+    >
+      <input
+        type="tel"
+        inputMode="tel"
+        value={value}
+        aria-label={`${client.full_name || 'Danışan'} telefon`}
+        autoComplete="off"
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <button type="submit" disabled={busy || !dirty}>Kaydet</button>
+    </form>
+  )
+}
+
 function inLedgerView(client, view) {
   const credits = Number(client.credits_remaining) || 0
   if (view === 'nakit') return Boolean(client.has_cash)
@@ -231,6 +379,7 @@ function AdminGate({ onClose }) {
   const [profileFirst, setProfileFirst] = useState('')
   const [profileLast, setProfileLast] = useState('')
   const [profilePhone, setProfilePhone] = useState('')
+  const [linkFocus, setLinkFocus] = useState(null)
 
   useEffect(() => {
     if (session) return undefined
@@ -311,14 +460,33 @@ function AdminGate({ onClose }) {
     }
   }
 
-  async function submitProfileEdit(event) {
-    event.preventDefault()
-    if (!session || !detail?.id) return
-    const memberId = detail.id
-    const first = profileFirst.trim()
-    const last = profileLast.trim()
-    if (!first || !last) {
+  async function storedNames(client) {
+    let profile = detail?.id === client.id ? detail.data?.profile : null
+    if (!String(profile?.first_name || '').trim() || !String(profile?.last_name || '').trim()) {
+      const data = await fetchAdminMemberDashboard(session.username, session.password, client.id)
+      profile = data?.profile || profile
+    }
+    let first = String(profile?.first_name || '').trim()
+    let last = String(profile?.last_name || '').trim()
+    if (!first && !last) {
+      const split = splitName(client.full_name)
+      if (split.firstName !== '—') first = split.firstName
+      if (split.lastName !== '—') last = split.lastName
+    }
+    return { first, last }
+  }
+
+  async function writeMemberProfile(memberId, first, last, phone) {
+    const cleanFirst = String(first || '').trim()
+    const cleanLast = String(last || '').trim()
+    if (!cleanFirst || !cleanLast) {
       setError('Ad gir')
+      setNotice('')
+      return
+    }
+    const phoneError = phoneSaveError(phone, memberId, clients)
+    if (phoneError) {
+      setError(phoneError)
       setNotice('')
       return
     }
@@ -326,14 +494,43 @@ function AdminGate({ onClose }) {
     setError('')
     setNotice('')
     try {
-      await updateMemberProfile(session.username, session.password, memberId, first, last, profilePhone)
+      await updateMemberProfile(session.username, session.password, memberId, cleanFirst, cleanLast, String(phone ?? '').trim())
       await loadDesk(session)
-      const next = await fetchAdminMemberDashboard(session.username, session.password, memberId)
-      showDetail(memberId, next)
+      if (detail?.id === memberId) {
+        const next = await fetchAdminMemberDashboard(session.username, session.password, memberId)
+        showDetail(memberId, next)
+      }
       setNotice('Bilgiler güncellendi.')
     } catch (profileError) {
       setError(adminMessage(profileError))
     } finally {
+      setBusy(false)
+    }
+  }
+
+  async function submitProfileEdit(event) {
+    event.preventDefault()
+    if (!session || !detail?.id) return
+    await writeMemberProfile(detail.id, profileFirst, profileLast, profilePhone)
+  }
+
+  async function saveRowPhone(client, rawPhone) {
+    if (!session || sameStoredPhone(rawPhone, client.phone)) return
+    const phoneError = phoneSaveError(rawPhone, client.id, clients)
+    if (phoneError) {
+      setError(phoneError)
+      setNotice('')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const names = await storedNames(client)
+      setBusy(false)
+      await writeMemberProfile(client.id, names.first, names.last, rawPhone)
+    } catch (profileError) {
+      setError(adminMessage(profileError))
       setBusy(false)
     }
   }
@@ -698,16 +895,24 @@ function AdminGate({ onClose }) {
         </div>
       )}
 
-      <WallQr />
+      {deskTab === 'ledger' && (
+        <TodayClasses lessons={lessons} busy={busy} onAttendance={updateAttendance} />
+      )}
 
       <div className="admin-tabs" role="tablist" aria-label="Yönetim">
         <button type="button" role="tab" id="admin-tab-ledger" aria-selected={deskTab === 'ledger'} aria-controls="admin-panel-ledger" className={deskTab === 'ledger' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('ledger')}>Stüdyo defteri</button>
+        <button type="button" role="tab" id="admin-tab-yoklama" aria-selected={deskTab === 'yoklama'} aria-controls="admin-panel-yoklama" className={deskTab === 'yoklama' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('yoklama')}>Yoklama</button>
         <button type="button" role="tab" id="admin-tab-performance" aria-selected={deskTab === 'performance'} aria-controls="admin-panel-performance" className={deskTab === 'performance' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('performance')}>Antrenör Performans Havuzu</button>
         <button type="button" role="tab" id="admin-tab-teachers" aria-selected={deskTab === 'teachers'} aria-controls="admin-panel-teachers" className={deskTab === 'teachers' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('teachers')}>Öğretmenler</button>
         <button type="button" role="tab" id="admin-tab-shifts" aria-selected={deskTab === 'shifts'} aria-controls="admin-panel-shifts" className={deskTab === 'shifts' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('shifts')}>Mesai Tablosu</button>
         <button type="button" role="tab" id="admin-tab-texts" aria-selected={deskTab === 'texts'} aria-controls="admin-panel-texts" className={deskTab === 'texts' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('texts')}>Metinler</button>
       </div>
 
+      {deskTab === 'yoklama' && (
+        <div id="admin-panel-yoklama" role="tabpanel" aria-labelledby="admin-tab-yoklama">
+          <WallQr />
+        </div>
+      )}
       {deskTab === 'teachers' && (
         <div id="admin-panel-teachers" role="tabpanel" aria-labelledby="admin-tab-teachers">
           <TeachersPanel session={session} onNotice={setNotice} />
@@ -779,37 +984,50 @@ function AdminGate({ onClose }) {
         {ledgerView !== 'nakit' && (clients.filter((client) => inLedgerView(client, ledgerView === 'aktif' ? `aktif-${aktifKind}` : ledgerView)).length === 0 ? (
           <p className="sheet-copy">Bu bölümde danışan yok.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap phone-cards">
             <table>
               <thead>
                 <tr>
                   <th>Adı</th>
                   <th>Soyadı</th>
                   <th>Telefon</th>
-                  <th>Giriş</th>
+                  <th>Kalan ders</th>
+                  <th>Site hesabı</th>
                   <th>Dersler</th>
-                  <th>Kalan kredi</th>
-                  <th>Hesap</th>
+                  <th>İşlem</th>
                 </tr>
               </thead>
               <tbody>
                 {clients.filter((client) => inLedgerView(client, ledgerView === 'aktif' ? `aktif-${aktifKind}` : ledgerView)).map((client) => {
                   const name = splitName(client.full_name)
+                  const linked = clientHasLogin(client)
                   return (
                     <tr key={client.id}>
-                      <td>{name.firstName}</td>
-                      <td>{name.lastName}</td>
-                      <td>{client.phone || '—'}</td>
-                      <td>{client.sign_in_method || '—'}</td>
-                      <td>
+                      <td data-label="Adı">{name.firstName}</td>
+                      <td data-label="Soyadı">{name.lastName}</td>
+                      <td data-label="Telefon">
+                        <ClientPhoneField key={`${client.id}:${client.phone || ''}`} client={client} busy={busy} onSave={saveRowPhone} />
+                      </td>
+                      <td data-label="Kalan ders">{client.credits_remaining}</td>
+                      <td data-label="Site hesabı">
+                        {linked ? 'Bağlı' : 'Bağlı değil'}
+                        {client.sign_in_method ? <small className="admin-sub">{client.sign_in_method}</small> : null}
+                      </td>
+                      <td data-label="Dersler">
                         {packageRows(client).length === 0 ? packageLabel(client) : (
                           <LessonGroups packages={packageRows(client)} />
                         )}
                       </td>
-                      <td>{client.credits_remaining}</td>
-                      <td>
+                      <td data-label="İşlem">
                         <div className="attendance-actions">
                           <button type="button" onClick={() => openClient(client)} disabled={busy}>Detay</button>
+                          <button
+                            type="button"
+                            onClick={() => setLinkFocus({ id: client.id, token: Date.now() })}
+                            disabled={busy}
+                          >
+                            Bağla
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -980,6 +1198,7 @@ function AdminGate({ onClose }) {
         decideLink={decideLink}
         searchSiteAccounts={searchAccounts}
         linkAccounts={linkAccounts}
+        linkFocus={linkFocus}
         updateAttendance={updateAttendance}
         memberId={memberId}
         setMemberId={setMemberId}

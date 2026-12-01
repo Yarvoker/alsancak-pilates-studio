@@ -1,5 +1,6 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { adminMessage } from './adminApi.js'
+import { normalizePhone } from '../booking/phone.js'
 import { formatStudioDate, formatStudioWhen, todayIso } from '../booking/slotRules.js'
 
 const PACKAGE_OPTIONS = [
@@ -36,6 +37,21 @@ function matchesClient(client, needle) {
 function clientHasLogin(client) {
   if (typeof client?.has_login === 'boolean') return client.has_login
   return Boolean(client?.sign_in_method)
+}
+
+function pendingLinksFor(client, requests, clients) {
+  if (!client) return []
+  const clientPhone = normalizePhone(client.phone || '')
+  const sameName = (clients || []).filter((item) => foldText(item.full_name) && foldText(item.full_name) === foldText(client.full_name))
+  return (requests || []).filter((request) => {
+    if (request.member_id && request.member_id === client.id) return true
+    const requestPhone = normalizePhone(request.phone || '')
+    if (clientPhone && requestPhone && clientPhone === requestPhone) return true
+    if (!clientPhone && !requestPhone && sameName.length === 1 && foldText(request.full_name) === foldText(client.full_name)) {
+      return true
+    }
+    return false
+  })
 }
 
 export default function LedgerRest({
@@ -107,6 +123,7 @@ export default function LedgerRest({
   submitExisting,
   searchSiteAccounts,
   linkAccounts,
+  linkFocus = null,
   ledgerView = 'aktif',
 }) {
   const [cashQuery, setCashQuery] = useState('')
@@ -119,6 +136,8 @@ export default function LedgerRest({
   const [accountSearching, setAccountSearching] = useState(false)
   const [linkSearchError, setLinkSearchError] = useState('')
   const accountSearchSeq = useRef(0)
+  const [seenLinkToken, setSeenLinkToken] = useState(null)
+  const [linkJob, setLinkJob] = useState(null)
   const needle = cashQuery.trim().toLocaleLowerCase('tr-TR')
   const selected = clients.find((client) => client.id === cashMemberId) || null
   const searchHits = needle.length < 2 || cashPicked
@@ -182,6 +201,33 @@ export default function LedgerRest({
       if (seq === accountSearchSeq.current) setAccountSearching(false)
     }
   }
+
+  const focusedClient = clients.find((client) => client.id === linkFocus?.id) || null
+  const focusedPending = pendingLinksFor(focusedClient, linkRequests, clients)
+
+  if (linkFocus?.token && linkFocus.token !== seenLinkToken && ledgerView !== 'nakit') {
+    const client = clients.find((item) => item.id === linkFocus.id)
+    setSeenLinkToken(linkFocus.token)
+    if (client) {
+      setDeskPicked(client)
+      setDeskQuery(client.full_name || '')
+      setAccountQuery('')
+      setAccountPicked(null)
+      setAccountHits([])
+      setLinkSearchError('')
+      setLinkJob({
+        token: linkFocus.token,
+        pending: pendingLinksFor(client, linkRequests, clients).length,
+      })
+    }
+  }
+
+  useEffect(() => {
+    if (!linkJob || linkJob.token !== seenLinkToken) return undefined
+    document.getElementById('elle-eslestir')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (linkJob.pending === 0) document.getElementById('elle-hesap')?.focus()
+    return undefined
+  }, [linkJob, seenLinkToken])
 
   async function submitManualLink(event) {
     event.preventDefault()
@@ -505,11 +551,23 @@ export default function LedgerRest({
         )}
       </section>
 
-      <section className="admin-block">
+      <section id="elle-eslestir" className={linkFocus?.id ? 'admin-block is-link-focus' : 'admin-block'}>
         <h2>Elle eşleştir</h2>
         <p className="sheet-copy">
           Defterdeki müşteri kaydı durur. Seçilen site hesabı bu kayda bağlanır. Ders ve ödemeler bu kayıtta kalır.
         </p>
+        {focusedPending.length > 0 && (
+          <div className="link-pending">
+            <p className="sheet-copy">Bu danışan için bekleyen telefon bağlama var. Onay, mevcut isteği bağlar.</p>
+            {focusedPending.map((request) => (
+              <div className="attendance-actions" key={request.id}>
+                <span>{request.email || '—'} · {formatStudioWhen(request.created_at)}</span>
+                <button type="button" onClick={() => decideLink(request, 'approved')} disabled={busy}>Onayla</button>
+                <button type="button" className="danger" onClick={() => decideLink(request, 'rejected')} disabled={busy}>Reddet</button>
+              </div>
+            ))}
+          </div>
+        )}
         <form onSubmit={submitManualLink}>
           <div className="link-match">
             <div>
@@ -563,6 +621,7 @@ export default function LedgerRest({
               <label className="cash-search">
                 Sitede kayıt olan hesap
                 <input
+                  id="elle-hesap"
                   value={accountQuery}
                   onChange={(event) => onAccountQuery(event.target.value)}
                   placeholder="Ad, e-posta veya telefon"
@@ -626,7 +685,7 @@ export default function LedgerRest({
         </form>
       </section>
 
-      <section className="admin-block">
+      <section id="telefon-baglama" className="admin-block">
         <h2>Telefon bağlama</h2>
         <p className="sheet-copy">Onay, boş üyeliği isteyen hesaba bağlar ve e-postayı yazar. Reddetmek üyeyi değiştirmez.</p>
         {linkRequests.length === 0 ? (
@@ -645,7 +704,7 @@ export default function LedgerRest({
               </thead>
               <tbody>
                 {linkRequests.map((request) => (
-                  <tr key={request.id}>
+                  <tr key={request.id} className={focusedPending.some((item) => item.id === request.id) ? 'is-link-row' : undefined}>
                     <td>{request.full_name || '—'}</td>
                     <td>{request.phone || '—'}</td>
                     <td>{request.email || '—'}</td>
