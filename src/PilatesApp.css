@@ -1796,6 +1796,65 @@ textarea {
   font-size: 1.6rem;
 }
 
+.wall-qr {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 0;
+}
+
+.wall-qr-card {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.wall-qr-card p {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.wall-qr-frame {
+  width: fit-content;
+  padding: 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.wall-qr-link {
+  color: #5c5148;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .wall-qr,
+  .wall-qr * {
+    visibility: visible;
+  }
+
+  .wall-qr {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: auto;
+    margin: 0;
+    background: #fff;
+  }
+
+  .wall-qr-print {
+    display: none;
+  }
+}
+
 .admin-assign {
   display: grid;
   grid-template-columns: 1.4fr 1.1fr 0.8fr auto;

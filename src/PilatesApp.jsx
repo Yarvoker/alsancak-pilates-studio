@@ -15,6 +15,7 @@ import './brand-mark.css'
 import './admin/hours-panel.css'
 import StudioPage, { FaqBlock } from './StudioPage.jsx'
 import { HOURS_TEXT, TRAINERS } from './studioCopy.js'
+import CheckInPage from './checkin/CheckInPage.jsx'
 
 const AdminGate = lazy(() => import('./admin/AdminGate.jsx'))
 const AccountPage = lazy(() => import('./account/AccountPage.jsx'))
@@ -334,6 +335,7 @@ function HomeRoute({ checkoutOpen, authUser, dashboard, activeDiscipline, setAct
 function PilatesApp() {
   const location = useLocation()
   const onHome = location.pathname === '/'
+  const checkInRoute = location.pathname === '/yoklama'
   const [activeDiscipline, setActiveDiscipline] = useState(disciplines[0])
   const [authUser, setAuthUser] = useState(null)
   const [hash, setHash] = useState(() => window.location.hash)
@@ -385,7 +387,7 @@ function PilatesApp() {
   return (
     <div className="page-shell">
       <EmailOtpCard visible={false} scrollOnLink={false} onUser={setAuthUser} />
-      <header className="topbar">
+      {!checkInRoute && <header className="topbar">
         <a className="brand" href={onHome ? '#ana-sayfa' : '/#ana-sayfa'} aria-label="Alsancak Pilates Studio ana sayfa">
           <img className="brand-mark" src="/images/ikon-yuvarlak.png" alt="Alsancak Pilates Studio logo" />
           <span className="brand-text">
@@ -413,8 +415,8 @@ function PilatesApp() {
             <span className="menu-toggle-icon" aria-hidden="true" />
           </button>
         </div>
-      </header>
-      {menuOpen && (
+      </header>}
+      {!checkInRoute && menuOpen && (
         <nav id="mobile-menu" className="mobile-menu" aria-label="Mobil menü">
           {menuLinks.map(([label, id]) => (
             <a key={label} href={sectionHref(id)} onClick={() => setMenuOpen(false)}>
@@ -430,6 +432,7 @@ function PilatesApp() {
         <Routes>
           <Route path="/admin" element={<PrivateSeo title="Yönetim | Alsancak Pilates Studio" path="/admin"><AdminRoute /></PrivateSeo>} />
           <Route path="/hesabim" element={<PrivateSeo title="Hesabım · Alsancak Pilates Studio" path="/hesabim"><AccountPage user={authUser} onUser={setAuthUser} /></PrivateSeo>} />
+          <Route path="/yoklama" element={<PrivateSeo title="Yoklama | Alsancak Pilates Studio" path="/yoklama"><CheckInPage /></PrivateSeo>} />
           <Route path="/gizlilik" element={<PrivacyPage />} />
           <Route path="/paket-kosullari" element={<LegalPage contentKey="package_terms" title="Paket Koşulları" />} />
           <Route path="/iptal-iade" element={<LegalPage contentKey="iptal_iade" title="İptal ve İade" />} />
@@ -443,7 +446,7 @@ function PilatesApp() {
           <Route path="/" element={<HomeRoute checkoutOpen={checkoutOpen} authUser={authUser} dashboard={dashboard} activeDiscipline={activeDiscipline} setActiveDiscipline={setActiveDiscipline} />} />
         </Routes>
       </main>
-      <footer className="site-footer">
+      {!checkInRoute && <footer className="site-footer">
         <img className="footer-logo" src="/images/logo-yatay-krem.png" alt="Alsancak Pilates Studio" />
         <nav className="footer-legal" aria-label="Yasal">
           <a href="/gizlilik">Gizlilik</a>
@@ -500,8 +503,8 @@ function PilatesApp() {
         ) : (
           <ContactChannels />
         )}
-      </footer>
-      <div className="contact-dock">
+      </footer>}
+      {!checkInRoute && <div className="contact-dock">
         <a className="contact-dock-link contact-dock-link--whatsapp" href={whatsappUrl} target="_blank" rel="noreferrer" aria-label="WhatsApp ile yaz">
           <WhatsAppIcon />
         </a>
@@ -517,7 +520,7 @@ function PilatesApp() {
         >
           <MapsIcon />
         </a>
-      </div>
+      </div>}
     </div>
   )
 }
