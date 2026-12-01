@@ -30,6 +30,7 @@ import TeachersPanel from './TeachersPanel.jsx'
 import ShiftsPanel from './ShiftsPanel.jsx'
 import TextsPanel from './TextsPanel.jsx'
 import LedgerRest from './LedgerRest.jsx'
+import WallQr from './WallQr.jsx'
 import './ledger-filters.css'
 
 const PACKAGE_OPTIONS = [
@@ -696,6 +697,8 @@ function AdminGate({ onClose }) {
           {error && <p className="booking-error" role="alert">{error}</p>}
         </div>
       )}
+
+      <WallQr />
 
       <div className="admin-tabs" role="tablist" aria-label="Yönetim">
         <button type="button" role="tab" id="admin-tab-ledger" aria-selected={deskTab === 'ledger'} aria-controls="admin-panel-ledger" className={deskTab === 'ledger' ? 'admin-tab is-active' : 'admin-tab'} onClick={() => setDeskTab('ledger')}>Stüdyo defteri</button>

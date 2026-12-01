@@ -15,6 +15,7 @@ import { validPersonName } from '../booking/sheetFlow.js'
 import { formatStudioDate, istanbulDateTime } from '../booking/slotRules.js'
 import { supabase } from '../booking/supabaseClient.js'
 import { useMemberDashboard } from '../booking/useMemberDashboard.js'
+import { clearCheckInReturn, shouldReturnToCheckIn } from '../checkin/returnTo.js'
 import './AccountPage.css'
 
 const TYPE_LABEL = {
@@ -145,6 +146,11 @@ function AccountPage({ user, onUser }) {
 
   useEffect(() => {
     if (!user || data?.profile_complete !== true) return undefined
+    if (shouldReturnToCheckIn()) {
+      clearCheckInReturn()
+      navigate('/yoklama', { replace: true })
+      return undefined
+    }
     let pending = null
     try {
       pending = JSON.parse(sessionStorage.getItem('pending_slot') || 'null')
@@ -346,6 +352,11 @@ function AccountPage({ user, onUser }) {
           onUser={onUser}
           onProfileDone={() => {
             notifyMemberChanged()
+            if (shouldReturnToCheckIn()) {
+              clearCheckInReturn()
+              navigate('/yoklama', { replace: true })
+              return
+            }
             let pending = null
             try {
               pending = JSON.parse(sessionStorage.getItem('pending_slot') || 'null')

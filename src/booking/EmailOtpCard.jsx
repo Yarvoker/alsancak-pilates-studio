@@ -303,7 +303,9 @@ function EmailOtpCard({
     const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/hesabim`,
+        redirectTo: new URLSearchParams(window.location.search).get('next') === '/yoklama'
+          ? `${window.location.origin}/hesabim?next=/yoklama`
+          : `${window.location.origin}/hesabim`,
         queryParams: { prompt: 'select_account' },
         skipBrowserRedirect: true,
       },
