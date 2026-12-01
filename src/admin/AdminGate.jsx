@@ -1059,7 +1059,7 @@ function AdminGate({ onClose }) {
             </table>
           </div>
         ))}
-        {detail?.data && (
+        {ledgerView !== 'nakit' && detail?.data && (
           <div className="admin-detail">
             <h3>Hesap özeti</h3>
             <p>
