@@ -126,7 +126,7 @@ export const HOME_FAQS = [
   },
   {
     question: 'Reformer grubu kaç kişi?',
-    answer: 'Reformer Pilates grubu en fazla 6 kişidir. Fonksiyonel Pilates grubu en fazla 8 kişidir.',
+    answer: 'Grup dersi en fazla 14 kişidir.',
   },
   {
     question: 'Hangi eğitmenler var?',
@@ -139,14 +139,14 @@ export const PAGES = [
     path: '/reformer-pilates',
     title: 'Reformer Pilates | Alsancak Pilates Studio',
     description:
-      'Alsancak Pilates Studio’da reformer pilates en fazla 6 kişilik gruplarla yapılır. Deneme dersi ve 8 ile 12 derslik paketler. Talatpaşa Bulvarı, Konak.',
+      'Alsancak Pilates Studio’da reformer pilates en fazla 14 kişilik gruplarla yapılır. Deneme dersi ve 8 ile 12 derslik paketler. Talatpaşa Bulvarı, Konak.',
     h1: 'Alsancak’ta Reformer Pilates',
     serviceName: 'Reformer Pilates',
     ...STUDIO_PHOTO,
     imageAlt: REFORMER_ALT,
     paragraphs: [
       'Alsancak Pilates Studio, Talatpaşa Bulvarı’ndaki stüdyosunda reformer pilates dersi verir. Seans, kuvvet, denge ve nefes kontrolünü bir araya getiren kontrollü bir pilates çalışmasıdır.',
-      'Reformer grubu en fazla 6 kişidir. Fonksiyonel pilates grubu ayrıdır ve en fazla 8 kişidir.',
+      'Grup dersi en fazla 14 kişidir.',
       `Dersleri Türkiye Cimnastik Federasyonu sertifikalı eğitmenler yönetir: ${trainerNames}.`,
       'İlk gelişin için deneme dersi vardır. Saati rezervasyon takviminden seçebilirsin. 8 derslik paket 8.000 TL, 12 derslik paket 11.500 TL’dir. Paketler satın alındığı tarihten itibaren 45 gün geçerlidir. Süre sonunda kullanılmayan dersler yanar.',
       `Stüdyo ${ADDRESS} adresindedir. Telefon ${PHONE_DISPLAY}. ${HOURS_TEXT}`,
@@ -154,7 +154,7 @@ export const PAGES = [
     faqs: [
       {
         question: 'Reformer grubu kaç kişi?',
-        answer: 'Reformer Pilates grubu en fazla 6 kişidir.',
+        answer: 'Grup dersi en fazla 14 kişidir.',
       },
       {
         question: 'Deneme dersi var mı?',
@@ -171,14 +171,14 @@ export const PAGES = [
     path: '/fonksiyonel-pilates',
     title: 'Fonksiyonel Pilates | Alsancak Pilates Studio',
     description:
-      'Fonksiyonel pilates Alsancak Pilates Studio’da en fazla 8 kişilik gruplarla yapılır. Günlük hareket, kuvvet ve dayanıklılık. Deneme dersi Alsancak, İzmir.',
+      'Fonksiyonel pilates Alsancak Pilates Studio’da en fazla 14 kişilik gruplarla yapılır. Günlük hareket, kuvvet ve dayanıklılık. Deneme dersi Alsancak, İzmir.',
     h1: 'Alsancak’ta Fonksiyonel Pilates',
     serviceName: 'Fonksiyonel Pilates',
     ...STUDIO_PHOTO,
     imageAlt: SALON_ALT,
     paragraphs: [
       'Fonksiyonel pilates, günlük hareketleri güçlendiren, enerjiyi yükselten ve dayanıklılığı artıran bir çalışmadır.',
-      'Grup en fazla 8 kişidir. Reformer Pilates ayrıdır ve en fazla 6 kişidir.',
+      'Grup dersi en fazla 14 kişidir.',
       `Dersi Türkiye Cimnastik Federasyonu sertifikalı eğitmenler verir: ${trainerNames}.`,
       'Deneme dersiyle başlayabilirsin. 8 ders 8.000 TL, 12 ders 11.500 TL. Paket, satın alındığı tarihten itibaren 45 gün açıktır.',
       `Stüdyo ${ADDRESS} adresindedir. Telefon ${PHONE_DISPLAY}. ${HOURS_TEXT}`,
@@ -186,7 +186,7 @@ export const PAGES = [
     faqs: [
       {
         question: 'Fonksiyonel pilates grubu kaç kişi?',
-        answer: 'Fonksiyonel Pilates grubu en fazla 8 kişidir.',
+        answer: 'Grup dersi en fazla 14 kişidir.',
       },
       {
         question: 'Çalışma saatleri nedir?',
@@ -254,7 +254,7 @@ export const PAGES = [
     paragraphs: [
       'Alsancak Pilates Studio, Alsancak’ta reformer pilates ve fonksiyonel antrenman dersi verir.',
       'Kadronun 20 yıllık tecrübesi vardır. Rozetler Türkiye Cimnastik Federasyonu, Mat & Reformer ve Fonksiyonel Antrenman’dır.',
-      'Reformer grubu en fazla 6, fonksiyonel pilates grubu en fazla 8 kişidir. Deneme dersi vardır. 8 ders 8.000 TL, 12 ders 11.500 TL, özel ders 8.000 TL. Grup paketleri satın alındığı tarihten itibaren 45 gün geçerlidir.',
+      'Grup dersi en fazla 14 kişidir. Deneme dersi vardır. 8 ders 8.000 TL, 12 ders 11.500 TL, özel ders 8.000 TL. Grup paketleri satın alındığı tarihten itibaren 45 gün geçerlidir.',
       `Adres: ${ADDRESS}. Telefon ${PHONE_DISPLAY}. ${HOURS_TEXT} Instagram hesabı alsancak_pilates.`,
     ],
     faqs: [

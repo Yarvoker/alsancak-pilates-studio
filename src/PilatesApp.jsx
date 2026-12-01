@@ -74,7 +74,7 @@ const disciplines = [
     id: 'mat-reformer',
     title: 'Reformer Pilates',
     description: 'Kuvvet, denge ve nefes kontrolünü bir araya getiren kontrollü Pilates seansları.',
-    badge: 'Max 6',
+    badge: 'Max 14',
     image: '/images/group-reformer.jpg',
     imageAlt: 'Alsancak Pilates Studio’da grup Reformer dersi',
     href: '/reformer-pilates',
@@ -83,7 +83,7 @@ const disciplines = [
     id: 'fonksiyonel-pilates',
     title: 'Fonksiyonel Pilates',
     description: 'Günlük hareketleri güçlendiren, enerji yükselten ve dayanıklılığı artıran akış.',
-    badge: 'Max 8',
+    badge: 'Max 14',
     href: '/fonksiyonel-pilates',
   },
 ]
