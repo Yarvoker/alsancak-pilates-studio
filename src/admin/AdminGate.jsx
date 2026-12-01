@@ -26,6 +26,7 @@ import {
 } from './adminApi.js'
 import { addIsoDays, formatStudioDate, istanbulDateTime, todayIso } from '../booking/slotRules.js'
 import { normalizePhone } from '../booking/phone.js'
+import { clientMatchesQuery } from './clientSearch.js'
 import PerformancePool from './PerformancePool.jsx'
 import TeachersPanel from './TeachersPanel.jsx'
 import ShiftsPanel from './ShiftsPanel.jsx'
@@ -351,6 +352,7 @@ function AdminGate({ onClose }) {
   const [deskTab, setDeskTab] = useState('ledger')
   const [ledgerView, setLedgerView] = useState('aktif')
   const [aktifKind, setAktifKind] = useState('grup')
+  const [clientQuery, setClientQuery] = useState('')
   const [teachers, setTeachers] = useState([])
   const [teacherFilter, setTeacherFilter] = useState('')
   const [extendDays, setExtendDays] = useState('30')
@@ -875,6 +877,12 @@ function AdminGate({ onClose }) {
 
   const openMember = detail?.id ? clients.find((client) => client.id === detail.id) : null
   const lessonArea = openMember?.lesson_area === 'private' ? 'private' : 'group'
+  const ledgerKey = ledgerView === 'aktif' ? `aktif-${aktifKind}` : ledgerView
+  const clientsInView = clients.filter((client) => inLedgerView(client, ledgerKey))
+  const clientQueryActive = clientQuery.trim() !== ''
+  const visibleClients = clientQueryActive
+    ? clientsInView.filter((client) => clientMatchesQuery(client, clientQuery))
+    : clientsInView
 
   return (
     <div className="admin-shell">
@@ -981,8 +989,22 @@ function AdminGate({ onClose }) {
           {ledgerView === 'kart' && 'Yalnızca siteden kendi girişi ile kartla ödeyen üyeler.'}
           {ledgerView === 'harici' && 'Kartla ödeyip sitede kendi hesabıyla giriş yapmamış olanlar.'}
         </p>
-        {ledgerView !== 'nakit' && (clients.filter((client) => inLedgerView(client, ledgerView === 'aktif' ? `aktif-${aktifKind}` : ledgerView)).length === 0 ? (
+        <label className="client-search">
+          <input
+            type="search"
+            value={clientQuery}
+            onChange={(event) => setClientQuery(event.target.value)}
+            placeholder="İsim, soyisim veya telefon"
+            aria-label="İsim, soyisim veya telefon"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+        </label>
+        {ledgerView !== 'nakit' && (clientsInView.length === 0 ? (
           <p className="sheet-copy">Bu bölümde danışan yok.</p>
+        ) : visibleClients.length === 0 ? (
+          <p className="sheet-copy" role="status">Bu aramayla danışan yok.</p>
         ) : (
           <div className="table-wrap phone-cards">
             <table>
@@ -998,7 +1020,7 @@ function AdminGate({ onClose }) {
                 </tr>
               </thead>
               <tbody>
-                {clients.filter((client) => inLedgerView(client, ledgerView === 'aktif' ? `aktif-${aktifKind}` : ledgerView)).map((client) => {
+                {visibleClients.map((client) => {
                   const name = splitName(client.full_name)
                   const linked = clientHasLogin(client)
                   return (
@@ -1037,7 +1059,7 @@ function AdminGate({ onClose }) {
             </table>
           </div>
         ))}
-        {ledgerView !== 'nakit' && detail?.data && (
+        {detail?.data && (
           <div className="admin-detail">
             <h3>Hesap özeti</h3>
             <p>
@@ -1232,6 +1254,7 @@ function AdminGate({ onClose }) {
         setExistingNote={setExistingNote}
         submitExisting={submitExisting}
         ledgerView={ledgerView}
+        clientQuery={clientQuery}
       />
 
       </div>

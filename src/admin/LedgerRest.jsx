@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { adminMessage } from './adminApi.js'
 import { normalizePhone } from '../booking/phone.js'
+import { clientMatchesQuery } from './clientSearch.js'
 import { formatStudioDate, formatStudioWhen, todayIso } from '../booking/slotRules.js'
 
 const PACKAGE_OPTIONS = [
@@ -125,6 +126,7 @@ export default function LedgerRest({
   linkAccounts,
   linkFocus = null,
   ledgerView = 'aktif',
+  clientQuery = '',
 }) {
   const [cashQuery, setCashQuery] = useState('')
   const [cashPicked, setCashPicked] = useState(false)
@@ -143,8 +145,10 @@ export default function LedgerRest({
   const searchHits = needle.length < 2 || cashPicked
     ? []
     : clients.filter((client) => matchesClient(client, needle)).slice(0, 8)
-  const cashStudents = clients
-    .filter((client) => client.has_cash)
+  const cashRoster = clients.filter((client) => client.has_cash)
+  const clientQueryActive = String(clientQuery || '').trim() !== ''
+  const cashQueryMatches = cashRoster.filter((client) => clientMatchesQuery(client, clientQuery))
+  const cashStudents = cashQueryMatches
     .filter((client) => cashPicked || matchesClient(client, needle))
 
   function pickClient(client) {
@@ -336,7 +340,11 @@ export default function LedgerRest({
 
         <h3>Nakit kaydı olan öğrenciler</h3>
         {cashStudents.length === 0 ? (
-          <p className="sheet-copy">Nakit kaydı olan öğrenci yok.</p>
+          <p className="sheet-copy" role={clientQueryActive && cashQueryMatches.length === 0 ? 'status' : undefined}>
+            {clientQueryActive && cashQueryMatches.length === 0
+              ? 'Bu aramayla danışan yok.'
+              : 'Nakit kaydı olan öğrenci yok.'}
+          </p>
         ) : (
           <div className="table-wrap">
             <table>

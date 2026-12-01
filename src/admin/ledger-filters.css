@@ -9,6 +9,18 @@
   margin: 0 0 12px 18px;
 }
 
+.client-search {
+  display: block;
+  max-width: 28rem;
+  margin: 0 0 14px;
+}
+
+.client-search input {
+  min-height: 44px;
+  margin-top: 0;
+  color-scheme: dark;
+}
+
 .ledger-count {
   display: inline-grid;
   place-items: center;
