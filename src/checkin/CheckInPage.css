@@ -1,0 +1,44 @@
+.checkin-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  width: min(440px, calc(100% - 32px));
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(24px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom));
+}
+
+.checkin-logo {
+  width: min(220px, 70%);
+  height: auto;
+}
+
+.checkin-card {
+  display: grid;
+  gap: 12px;
+}
+
+.checkin-card h1 {
+  color: var(--cream);
+  font-family: 'Stack Sans Headline', 'Segoe UI', sans-serif;
+  font-size: clamp(1.8rem, 8vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+
+.checkin-time {
+  color: var(--gold);
+  font-family: 'Stack Sans Headline', 'Segoe UI', sans-serif;
+  font-size: clamp(4.2rem, 18vw, 5.6rem);
+  font-weight: 400;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+}
+
+.checkin-date {
+  color: var(--muted);
+  font-size: 1rem;
+}
