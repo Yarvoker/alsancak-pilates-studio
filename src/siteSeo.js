@@ -2,6 +2,8 @@ import { PAGES } from './studioCopy.js'
 
 export const SITE_ORIGIN = 'https://www.alsancakpilates.com'
 
+export const WALL_CHECKIN_URL = `${SITE_ORIGIN}/yoklama`
+
 export const HOME_H1 = 'Alsancak’ta Reformer Pilates'
 
 export const HOME_TITLE = 'Alsancak Pilates Studio | Reformer Pilates, Alsancak İzmir'
@@ -58,6 +60,7 @@ export const PUBLIC_PAGES = [
 export const PRIVATE_PAGES = [
   { path: '/admin', title: 'Yönetim | Alsancak Pilates Studio' },
   { path: '/hesabim', title: 'Hesabım · Alsancak Pilates Studio' },
+  { path: '/yoklama', title: 'Yoklama | Alsancak Pilates Studio' },
 ]
 
 export function pageByPath(path) {
